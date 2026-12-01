@@ -10,8 +10,8 @@ What it does:
        its header row is repeated in every piece
 
 Built in steps:
-  Step 1 (this version): group the blocks into slides / sections, print stats
-  Step 2: turn each group into text
+  Step 1 (done): group the blocks into slides / sections
+  Step 2 (this version): turn each group into text, print one example
   Step 3: split groups that are too big
   Step 4: label each chunk and save to data/chunks/structure.jsonl
 
@@ -53,15 +53,26 @@ def group_blocks(doc):
     return groups
 
 
+def block_text(block):
+    """One block -> text. A table keeps one row per line."""
+    if block["type"] == "table":
+        return "\n".join(block["rows"])
+    return block["text"]
+
+
+def group_text(group):
+    """A group of blocks -> one text, each block on its own line."""
+    return "\n".join(block_text(block) for block in group)
+
+
 def main():
-    # Step 1 check: how many groups per document, and how big are they?
-    for path in sorted(PARSED_DIR.glob("*.json")):
-        doc = json.loads(path.read_text())
-        groups = group_blocks(doc)
-        sizes = [sum(len((b.get("text") or " ".join(b.get("rows", []))).split()) for b in g)
-                 for g in groups]
-        print(f"  {doc['doc_id']:<32} {len(groups):>5} groups   "
-              f"words per group: min {min(sizes):>4}  max {max(sizes):>5}")
+    # Step 2 check: print the text of one real group (Q3 2025 deck, slide 9)
+    doc = json.loads((PARSED_DIR / "CVS_deck_2025Q3.json").read_text())
+    groups = group_blocks(doc)
+    slide_9 = [g for g in groups if g[0].get("page") == 9][0]
+    text = group_text(slide_9)
+    print(text)
+    print(f"\n--- {len(slide_9)} blocks, {len(text.split())} words ---")
 
 
 if __name__ == "__main__":
